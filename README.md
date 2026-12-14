@@ -1,4 +1,5 @@
 SombraScan — ferramenta gratuita de análise de segurança de sites, por Sombra (@sombra0869).
+**Ferramenta no ar: https://sombrascan.vercel.app**
 
 Estrutura:
 - index.html: página da ferramenta
