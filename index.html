@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SombraScan — Teste a segurança do seu site</title>
+<meta name="description" content="Cole o link do seu site e receba uma análise de segurança gratuita com nota de A a F: HTTPS, cabeçalhos, cookies e arquivos expostos. Por Sombra — Cyber e IA.">
+<style>
+  :root{
+    --bg:#050807; --panel:#0a120d; --panel2:#0d1710; --green:#00ff78; --green-dim:#063d29;
+    --text:#f2f5f3; --muted:#929b95; --warn:#ffcf4d; --bad:#ff5a5a; --line:#173325;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;min-height:100vh;overflow-x:hidden}
+  #rain{position:fixed;inset:0;opacity:.10;pointer-events:none;z-index:0}
+  .wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:32px 18px 56px}
+  header{text-align:center;padding:26px 0 8px}
+  .logo{font-size:15px;color:var(--green);letter-spacing:3px}
+  h1{font-size:clamp(38px,8vw,58px);letter-spacing:2px;margin:10px 0 6px}
+  h1 span{color:var(--green)}
+  .tag{color:var(--muted);font-size:15px;line-height:1.55;max-width:560px;margin:0 auto}
+  .scanbox{margin:28px auto 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;gap:10px;flex-wrap:wrap}
+  .scanbox input{flex:1;min-width:220px;background:#020403;border:1px solid var(--green-dim);border-radius:10px;color:var(--text);font:inherit;font-size:16px;padding:14px 16px;outline:none}
+  .scanbox input:focus{border-color:var(--green)}
+  .scanbox button{background:var(--green);color:#02150a;border:0;border-radius:10px;font:inherit;font-weight:700;font-size:16px;padding:14px 26px;cursor:pointer}
+  .scanbox button:disabled{opacity:.55;cursor:wait}
+  .hint{text-align:center;color:var(--muted);font-size:12.5px;margin-top:12px}
+  .follow{display:flex;justify-content:center;margin-top:18px}
+  .follow a{color:var(--green);border:1px solid var(--green-dim);border-radius:999px;padding:9px 18px;text-decoration:none;font-size:13.5px;background:rgba(0,255,120,.05)}
+  #status{text-align:center;margin-top:22px;color:var(--muted);font-size:14px;min-height:20px}
+  #report{display:none;margin-top:26px}
+  .scorebar{display:flex;gap:18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;flex-wrap:wrap}
+  .grade{width:96px;height:96px;border-radius:50%;border:4px solid var(--green);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+  .grade b{font-size:42px;line-height:1}
+  .grade small{color:var(--muted);font-size:11px}
+  .scorebar .meta{flex:1;min-width:220px}
+  .scorebar .meta .url{word-break:break-all;color:var(--green);font-size:14px}
+  .scorebar .meta .when{color:var(--muted);font-size:12.5px;margin-top:6px;line-height:1.5}
+  .check{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px}
+  .check .top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .badge{font-size:11px;font-weight:700;letter-spacing:1px;padding:3px 9px;border-radius:999px;flex:none}
+  .ok{color:#02150a;background:var(--green)} .warn{color:#1a1200;background:var(--warn)}
+  .fail{color:#1c0505;background:var(--bad)} .unverified{color:#0b0b0b;background:#b9c4bc}
+  .check h3{font-size:15.5px}
+  .check p{color:var(--muted);font-size:13.5px;line-height:1.6;margin-top:7px}
+  .check p b{color:var(--text);font-weight:600}
+  .check .ev{color:var(--text);opacity:.85}
+  .disclaimer{margin-top:22px;border:1px dashed var(--green-dim);border-radius:12px;padding:14px 16px;color:var(--muted);font-size:13px;line-height:1.6}
+  footer{margin-top:34px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7}
+  footer a{color:var(--green);text-decoration:none}
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+<div class="wrap">
+  <header>
+    <div class="logo">[ SOMBRA // CYBER E IA ]</div>
+    <h1>SOMBRA<span>SCAN</span></h1>
+    <p class="tag">Cole o link do seu site e descubra, em segundos, o que qualquer pessoa consegue enxergar da segurança dele. Grátis, sem cadastro.</p>
+  </header>
+
+  <form class="scanbox" id="form">
+    <input id="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="exemplo.com.br ou https://seusite.com">
+    <button id="btn" type="submit">ANALISAR</button>
+  </form>
+  <p class="hint">Análise passiva e somente leitura — a mesma vista que um especialista tem de fora do seu site.</p>
+  <div class="follow"><a href="https://www.instagram.com/sombra0869" target="_blank" rel="noopener">Segue o @sombra0869 pra não cair no próximo golpe →</a></div>
+
+  <div id="status"></div>
+
+  <section id="report">
+    <div class="scorebar">
+      <div class="grade" id="gradeCircle"><b id="gradeLetter">–</b><small id="gradeScore"></small></div>
+      <div class="meta">
+        <div class="url" id="reportUrl"></div>
+        <div class="when" id="reportMeta"></div>
+        <button id="copyBtn" type="button" style="margin-top:12px;background:transparent;color:var(--green);border:1px solid var(--green);border-radius:10px;font:inherit;font-weight:700;font-size:14px;padding:10px 18px;cursor:pointer">COPIAR RESUMO DO RELATÓRIO</button>
+        <div style="color:var(--muted);font-size:12px;margin-top:7px">Cole o resumo no WhatsApp, mande pra quem cuida do seu site ou jogue na sua IA pedindo as correções.</div>
+      </div>
+    </div>
+    <div id="checks"></div>
+    <div class="disclaimer">
+      <b style="color:var(--text)">Análise de superfície.</b> O SombraScan verifica o que é visível de fora do site (conexão, cabeçalhos, cookies e arquivos públicos). Ele <b style="color:var(--text)">não substitui um pentest completo</b>, que testa o site por dentro. Nota calculada por regra fixa: cada verificação tem um peso, itens aprovados somam o peso inteiro, itens em atenção ou não verificados somam metade.
+    </div>
+  </section>
+
+  <footer>
+    por <b style="color:var(--text)">Sombra</b> — Cyber e IA • <a href="https://www.instagram.com/sombra0869" target="_blank" rel="noopener">@sombra0869</a><br>
+    Quer a análise completa do seu negócio? Chama no Instagram.
+  </footer>
+</div>
+<script>
+  // Chuva Matrix sutil
+  (function(){
+    const c = document.getElementById('rain'), x = c.getContext('2d');
+    let w, hgt, cols, drops;
+    function size(){ w = c.width = innerWidth; hgt = c.height = innerHeight; cols = Math.floor(w/18); drops = Array(cols).fill(0).map(()=>Math.random()*40); }
+    size(); addEventListener('resize', size);
+    const chars = '01<>/{}#$%&@';
+    setInterval(()=>{
+      x.fillStyle = 'rgba(5,8,7,0.08)'; x.fillRect(0,0,w,hgt);
+      x.fillStyle = '#00ff78'; x.font = '14px monospace';
+      drops.forEach((d,i)=>{ const ch = chars[Math.floor(Math.random()*chars.length)]; x.fillText(ch, i*18, d*18); drops[i] = d*18 > hgt && Math.random() > .976 ? 0 : d + .55; });
+    }, 50);
+  })();
+
+  const form = document.getElementById('form');
+  const statusEl = document.getElementById('status');
+  const reportEl = document.getElementById('report');
+  const badgeText = { ok:'OK', warn:'ATENÇÃO', fail:'FALHOU', unverified:'NÃO VERIFICADO' };
+  let lastResult = null;
+
+  document.getElementById('copyBtn').addEventListener('click', async () => {
+    if (!lastResult) return;
+    const d = lastResult;
+    const counts = { ok:0, warn:0, fail:0, unverified:0 };
+    d.checks.forEach(c => counts[c.status]++);
+    let t = 'RELATÓRIO SOMBRASCAN — Análise de segurança do site\n';
+    t += '==================================================\n';
+    t += 'Site analisado: ' + d.url + '\n';
+    t += 'Endereço final: ' + d.finalUrl + '\n';
+    t += 'Data da análise: ' + new Date(d.checkedAt).toLocaleString('pt-BR') + '\n';
+    t += 'NOTA: ' + d.grade + ' (' + d.score + '/100)\n';
+    t += 'Resumo: ' + counts.ok + ' OK • ' + counts.warn + ' em atenção • ' + counts.fail + ' falharam • ' + counts.unverified + ' não verificados\n\n';
+    t += 'DETALHES DAS VERIFICAÇÕES\n--------------------------------------------------\n';
+    d.checks.forEach((c, i) => {
+      t += '\n' + (i+1) + '. [' + badgeText[c.status] + '] ' + c.label + '\n';
+      t += '   Evidência: ' + c.evidence + '\n';
+      t += '   Por que importa: ' + c.why + '\n';
+      t += '   Como corrigir: ' + c.fix + '\n';
+    });
+    t += '\n--------------------------------------------------\n';
+    t += 'Observação: análise de superfície (o que é visível de fora do site). Não substitui um pentest completo.\n';
+    t += 'Relatório gerado pelo SombraScan, por Sombra — Cyber e IA (@sombra0869).\n';
+    t += 'Dica: cole este relatório na sua IA (ChatGPT, Claude, Gemini...) e peça as correções passo a passo.\n';
+    const btn = document.getElementById('copyBtn');
+    try {
+      await navigator.clipboard.writeText(t);
+      btn.textContent = 'RESUMO COPIADO ✓';
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = t; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+      btn.textContent = 'RESUMO COPIADO ✓';
+    }
+    setTimeout(() => { btn.textContent = 'COPIAR RESUMO DO RELATÓRIO'; }, 2600);
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const url = document.getElementById('url').value.trim();
+    if (!url) return;
+    const btn = document.getElementById('btn');
+    btn.disabled = true; btn.textContent = 'ANALISANDO...';
+    reportEl.style.display = 'none';
+    statusEl.textContent = '> sondando o alvo...';
+    try {
+      const r = await fetch('/api/scan', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ url }) });
+      const data = await r.json();
+      if (!data.ok) { statusEl.textContent = '> ' + (data.error || 'Não foi possível analisar esse link.'); return; }
+      lastResult = data;
+      statusEl.textContent = '';
+      document.getElementById('gradeLetter').textContent = data.grade;
+      document.getElementById('gradeScore').textContent = data.score + '/100';
+      document.getElementById('gradeCircle').style.borderColor = data.score >= 75 ? '#00ff78' : data.score >= 50 ? '#ffcf4d' : '#ff5a5a';
+      document.getElementById('reportUrl').textContent = data.finalUrl;
+      document.getElementById('reportMeta').textContent = 'Analisado em ' + new Date(data.checkedAt).toLocaleString('pt-BR') + ' • ' + data.checks.length + ' verificações';
+      const box = document.getElementById('checks');
+      box.innerHTML = '';
+      data.checks.forEach(ch => {
+        const div = document.createElement('div');
+        div.className = 'check';
+        div.innerHTML = '<div class="top"><span class="badge ' + ch.status + '">' + badgeText[ch.status] + '</span><h3></h3></div>' +
+          '<p class="ev"><b>Evidência:</b> </p><p><b>Por que importa:</b> </p><p><b>Como corrigir:</b> </p>';
+        div.querySelector('h3').textContent = ch.label;
+        const ps = div.querySelectorAll('p');
+        ps[0].appendChild(document.createTextNode(ch.evidence));
+        ps[1].appendChild(document.createTextNode(ch.why));
+        ps[2].appendChild(document.createTextNode(ch.fix));
+        box.appendChild(div);
+      });
+      reportEl.style.display = 'block';
+      reportEl.scrollIntoView({ behavior:'smooth', block:'start' });
+    } catch (err) {
+      statusEl.textContent = '> Erro de conexão ao analisar. Tente de novo.';
+    } finally {
+      btn.disabled = false; btn.textContent = 'ANALISAR';
+    }
+  });
+</script>
+</body>
+</html>
